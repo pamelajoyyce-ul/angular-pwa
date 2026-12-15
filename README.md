@@ -1,49 +1,191 @@
-## Welcome to GitHub Pages
+---
+project: Wedding Planner
+brand: everafter.
+artifact: AI rebuild guide
+baseline: Empty project at the start of Week 1
+production_target: Private pilot
+---
+# Wedding Planner AI Rebuild Guide
+**Everafter** is a private planning workspace shared by a couple. It brings together Wedding Details, a planning dashboard, timeline, checklist, guest and room management, vendor comparisons, budget and payment tracking, two seating layouts, and an on-the-day coordinator handover. Invitees use a separate RSVP page. Both partners use their own sign-ins. Wedding records need to survive accidental deletion and be recoverable after a database incident.
+## How an AI agent should use this file
+Use this file as a standalone product and design specification. The starting point is an empty folder and a new Git repository in Week 1. Assume zero application code, dependencies, database migrations, accounts, hosted services, or wedding records. Treat every milestone as work to do for the new build. The linked prototype and original repository are optional references for visual comparison and behavior.
+Start with the [Week 1 setup](#technology-and-week-1-setup). Complete milestones in order, run the browser and database checks for each milestone, and record which checks ran locally and which used hosted services. Use the most recent user instructions if they conflict with this brief.
+Suggested prompt to send with this file.
+> Build Everafter from an empty project using this guide as the specification. Start with Week 1. Scaffold the app, reproduce its visual system, and verify blank Wedding Details and the saved-profile dashboard flow on desktop and mobile. Use the acceptance checks to report what works. Follow the timeline for Supabase, shared features, backups, and the private pilot.
+## Technology and Week 1 setup
+- **Application** uses Node.js 24, npm, Next.js App Router, React, TypeScript, and CSS custom properties. Use Route Handlers for guest RSVP endpoints when that milestone arrives. Add dnd-kit in the seating milestone for pointer, touch, and keyboard interactions.
+- **Testing and delivery** use Playwright for browser flows, `node:test` for stand-alone JavaScript utilities where suitable, SQL regression tests for database rules, GitHub Actions for checks, and Vercel for HTTPS staging and deployment. Use synthetic records in automated tests.
+- **Database and identity** use managed Supabase PostgreSQL and Auth, the official `@supabase/supabase-js` client, versioned SQL migrations, and an approved SMTP provider such as Resend. Use separate staging and production projects. Confirm project access, backup destinations, and costs before provisioning hosted services. Week 1 runs locally with synthetic test data.
+1. Initialize Git and scaffold a new Next.js App Router application with TypeScript. Commit `package.json`, `package-lock.json`, and the checked-in project configuration. Keep `.env.local` and credentials out of source control. Define `npm run dev`, `npm run build`, and test scripts in the new repository.
+2. Add the fonts, color tokens, responsive app shell, navigation, and shared form styles described below. Build the Home and Wedding Details routes first. Use the reference layouts if available and follow the dimensions and states in this file.
+3. Add a small storage interface for Wedding Details. Use a browser-backed implementation for the Week 1 local preview. On a new browser, Home redirects to blank Wedding Details. Saving opens the dashboard. Reopening Home with complete saved details goes straight to the dashboard. Use empty states and zero counts throughout.
+4. Install Playwright and Chromium, start the development server with `npm run dev`, and open the loopback URL it prints. Run the first-visit and return tests, inspect desktop and mobile layouts, check keyboard focus, and run `npm run build`. Document how to run and test the app from a fresh checkout using the committed lockfile.
+5. Start Week 2 with a local database and a versioned migration. Keep the temporary Week 1 browser data separate from authenticated cloud data. Any import of real data follows the explicit legacy import procedure later in this guide.
+## Brand and visual design
+### Colors
+Use the dashboard as the canonical palette. Functional page variants are listed so a reconstruction can match the preview closely.
+| Token | Hex | Application |
+| --- | --- | --- |
+| Ink | `#263A35` | Headings, principal text, high-contrast toasts. |
+| Muted | `#75827B` | Dashboard secondary text. Most planner modules use `#78877E`. Auth uses `#5E7167`. |
+| Page background | `#F7F8F5` | Near-white green-gray app background. Wedding Details and sign-in use `#F6F8F4`. |
+| Paper | `#FFFFFF` | Cards, sidebar, topbar, form controls, dialogs. |
+| Border | `#E5E9E2` | App dividers and card outlines. Wedding Details uses `#E1E8E0`. |
+| Primary sage | `#496D5D` | Main buttons, links, assigned seats, highlights. Main setup button hover uses `#365749`. |
+| Pale sage | `#EDF3ED` | Active navigation and selected or calm surfaces. Countdown uses `#E9F0E8`. |
+| Coral | `#C87865` | Dashboard accent and attention indicator. Brand period uses `#B77768`. |
+| Visible focus | `#BD846E` | Three-pixel coral outline with spacing where practical. |
+| Warm status | `#F4E6BF` | Dashboard reminder and payment accents. Pair status color with text or shape. |
+| Form outline | `#D9E2D8` | Wedding Details inputs and select. |
+| Seating grid | `#FBFCFA` and `#DCE5DA` | Canvas background and small dotted grid. |
+Timeline chips use distinct labeled colors. Appointment uses sage `#EDF4EE` with `#54765B` text. Payment uses warm coral `#F9EEE9` with `#AA6E5D` text. Reminder uses parchment `#FAF3E4` with `#997B45` text. Task uses blue-gray `#EDF0F4` with `#6E7C8A` text. Destructive actions can use dark coral such as `#9D4D40`.
+### Type and layout
+- Wordmark is lowercase **everafter.** with a coral period. Use **DM Serif Display** for the wordmark and headings and **DM Sans** for body, controls, and labels. Load DM Sans weights 400, 500, 600, and 700. Use serif and sans-serif fallbacks so the interface works if fonts are unavailable. Body is generally 14 px. The logo is 28 px on desktop and about 24 px on mobile. Main headings typically use 36–45 px on desktop and about 35 px on narrow screens.
+- Keep the desktop left workspace rail white and sticky, 220 px wide with approximately 30 px × 18 px padding. The white top bar is 72 px tall, with context on the left and reminder and profile controls on the right. A light border separates panels. Use 8 px card radius and roughly 5% side gutters. Cap dashboard and timeline content at 1,440 px, most list views at 1,200 px, and seating at 1,500 px.
+- At widths up to 1,000 px, collapse the rail to 72 px and keep an accessible name for every icon-only link. At widths up to 700 px, replace the rail with a 62 px top bar and mobile menu. Stack content columns, reduce side padding to roughly 16–20 px, and preserve a visible heading. Some list pages tighten gutters at 380 px. Wedding Details has a 360 px padding adjustment.
+- The desktop dashboard puts the couple greeting and current date above a white summary row with a tinted countdown, checklist and supplier progress, budget, and guests. Use three summary columns in roughly a 1.45:1:1 ratio. Below, pair a planning timeline with an attention panel and quick links. Collapse to a single main flow on narrow screens. A new dashboard uses zero counts and concise empty states. The desktop timeline and right column use about 1.65:1 width with a 34 px gap. The countdown figure is about 52 px in serif and other metrics about 34 px. On mobile, the countdown spans the available width above two smaller summary columns.
+- Wedding Details is a two-column introductory layout on desktop with a white form card. The full layout is capped at 1,060 px with about 90 px between columns. The card uses 32 px padding, a mild 8 px radius, and easy-to-scan labels. Inputs are at least 45 px tall. Stack intro and card, and then the fields, on mobile. Use a single centered sign-in card around 440 px wide with email and code steps. Keep the sign-in page white card padding about 22–32 px. Shared dialogs use an 8 px radius, a dark translucent backdrop, about 26 px padding, and a width constrained to screen width minus 32 px.
+- Use white sections, thin separators, modest shadows for floating panels or toasts, compact status pills, and restrained motion. Preserve keyboard focus, Escape-to-close menus, visible form errors, and reduced-motion preferences. Provide text labels or accessible names for interactive icons. Choose plain empty states such as **No upcoming events or tasks.** and **No reminders for the next seven days.**
+### Icons and shapes
+Use the original monochrome navigation glyphs and CSS shapes. Keep the label when space permits. The design uses typography, color, and spacing for its visual identity.
+| Item | Original glyph or geometry | Meaning |
+| --- | --- | --- |
+| Dashboard | `▦` | Small tiled grid. |
+| Timeline | `◷` | Outline clock face with the upper-right quarter marked. |
+| Checklist | `☑` | Checked square. |
+| Guest list | `♧` | Outlined club shape with three lobes and a short stem. Also used as the small reminder control in the original topbar. |
+| Seating charts | `▧` | Diagonally striped floor-plan square. |
+| Guest rooms | `⌂` | Open house outline. |
+| Budget and payments | `▤` | Square with horizontal rules. |
+| Vendors | `♢` | Outline diamond. |
+| OTD coordinator | `☷` | Three broken horizontal rules representing the run sheet. |
+| Wedding Details | `⚙` | Settings gear. |
+| Menu and close | `☰` and `×` | Three horizontal bars to expand. Close returns to the menu button when dismissed with Escape. |
+| Navigation and actions | `→`, `‹`, `›`, `+`, `✓` | Arrow for links, chevrons for calendar month navigation, plus for add, and check for completion. Use the action name as the accessible label. |
+| Reminder indicator | Coral dot and small outlined icon | Pair the dot with the reminder button label and dismiss the marker when the list is empty. |
+| Profile | Circular pale sage badge | Show initials from both saved partner names. Use a neutral text fallback until the names are known. |
+| Reception chair | 40 × 42 px seat button | Rounded sage chair back, 32 × 18 px seat outline with a centered number, and two short legs. Fill assigned seats in primary sage with white text. |
+| Ceremony chair | Approximately 32 × 22 px seat and back | Individual numbered shape with a rounded rectangle and a separate curved back. Use the same assigned coloring. |
+| Reception table | Round 120 × 120 px, square 120 × 120 px, or rectangle 180 × 100 px | Pale sage fill `#E8F1E6`, 2 px sage outline `#94B59A`, and label centered. Round uses 50% radius and square or rectangular use roughly 5 px corners. |
+| Ceremony couple area | Approximately 210 px wide by 76 px tall | Labeled sage rectangle, movable grab handle, rename action, separate remove action. |
+The seating canvas is logically 1,200 × 800 px with a dot every 20 px in the reference. Put a thin outline and 8 px radius around the scrollable canvas. The desktop assignment inspector is roughly 270 px wide. On mobile, contain scrolling within the seating section and keep selection controls close to the canvas. The current prototype can overflow when a chair is present. The production editor must correct it and accommodate larger guest counts. Assigned guest names appear on **one horizontal line to the right of the chair**, with a near-white background, 180 px max width, ellipsis, and about 11 px semibold DM Sans. Show the full name in the selected-chair inspector and accessible seat name. The reference uses 10 px keyboard moves. Use pointer capture for drag, keep items within reachable bounds, and save moves so they remain on reload. Reference files are [dashboard](prototype/index.html), [setup](prototype/signup.html), [seating](prototype/seating.html), [furniture](prototype/reception-furniture.js), and [labels](prototype/chair-labels.js).
+For the original starting layout, reception chairs start near (60, 270) with columns 58 px apart and 15 chairs per row. Rows are 55 px apart. Ceremony chairs start near (120, 180) with ten chairs per row, 65 px between columns, 62 px between rows, and an extra 100 px aisle after the fifth chair. The couple area starts near (470, 45). Expand or reposition the layout when needed so the default placement stays within the usable canvas.
+## Routes and screen behavior
+All list pages use the shared workspace shell. Use clean App Router paths in the new project. The `.html` filenames below identify the corresponding prototype screens for optional comparison. Build `/` and `/wedding-details` in Week 1 and add the remaining routes in their scheduled milestones. Keep the public RSVP route separate from authenticated planner routes, such as `/rsvp/[token]`.
+| Screen | Reference route | Build specification |
+| --- | --- | --- |
+| Dashboard | `/` or `/index.html` | Show names, local date, countdown to the wedding date, task percentage and counts, booked suppliers, budget paid vs target, guests, next five planning items, up to three reminders in the next seven days, and quick links. Build values from stored records. Mark an upcoming checklist task complete from the list. Show empty copy when nothing is scheduled. Connect synced Wedding Details in Week 2 and fill the other metrics as shared feature data becomes available. |
+| Wedding Details | `/signup.html` | Blank for a new couple. Require both names, date, one selected currency, and nonnegative budget. Zero is valid. Save to open the dashboard. On a return visit, open the dashboard directly. Keep Wedding Details reachable for edits and prefill with the saved values. |
+| Sign in | `/auth.html` | Two-step email and one-time code. Allow changing the email, requesting another code, and signing out. Different partners use different accounts. Show invitations after verified sign-in and require explicit acceptance. |
+| Timeline | `/timeline.html` | Month grid and selected-day agenda. Open on today when empty. Navigate months, select a day, add or remove an item. Store title, type, date, optional local time, location, and notes. Types are Appointment, Reminder, Payment, Task, and Other. |
+| Checklist | `/checklist.html` | Show all, open, and completed tasks with overall progress. Add a title, category, optional due date, and remarks. Edit remarks, check off tasks, and remove via the relevant recovery behavior. Categories are Planning, Venue & vendors, Guests & invitations, Attire & beauty, Wedding day, and Other. |
+| Guest list | `/guests.html` | Add, edit, filter, search, and remove guests. Support five relationship groups, the separate wedding role and role details, remarks, invitation status, attendance status, companion allowance up to three, and overnight stay flag. Include a link to rooms and individual RSVP links. |
+| RSVP | `/invitation.html` | Show the couple’s names and date when available, a greeting, attend or decline, and a companion count if attending. Accept only the matching invitation, respect its companion allowance, and save one response idempotently. |
+| Guest rooms | `/rooms.html` | Define rooms with name, optional type, positive capacity, and notes. Assign a guest with party size and notes. Display occupants and remaining capacity. A guest can hold one room assignment. Check capacity even if two partners edit at the same time. |
+| Vendors | `/vendors.html` | Capture name, category, price, inclusions, notes, and status. Filter and compare up to three vendors side by side. Capture itemized extra expenses. Statuses are Researching, Shortlisted, and Booked. A vendor linked to payment history must remain booked and available until payments are resolved. |
+| Budget and payments | `/budget.html` | Set budget target, show booked suppliers with quotes, extras, paid amounts, and balances. Filter by payment state. Log a positive payment against a booked supplier filtered by category, with an optional date and remarks. Allow editing and deleting payment history with recovery. The app tracks payments. Payment processing is outside the scope. |
+| Seating charts | `/seating.html` | Tab between Reception and Ceremony. Add, drag, keyboard-move, label, and remove independent layout objects. Select chairs to assign guest or remove an assignment. Preserve each layout and its positions when switching or reloading. |
+| OTD coordinator | `/coordinator.html` | Editable run sheet with event name, time, and notes. Show wedding date, handover contact and notes, clickable seating shortcut, upcoming events, and supplier balances. Export a CSV including both seat plans. |
+Guest relationship groups are **Bride’s family**, **Groom’s family**, **Bride’s friends**, **Groom’s friends**, and **Mutual friends**. Wedding roles are **Guest**, **Entourage**, **Sponsor**, and **Other**. Invitations track **Not sent** or **Sent**. RSVPs track **Pending RSVP**, **Attending**, and **Not attending**. Vendor categories are **Venue**, **Food & drink**, **Photography**, **Flowers & decor**, **Attire & beauty**, **Entertainment**, **Stationery**, and **Other**. Derived payment statuses are **Unpaid**, **Part paid**, and **Paid**.
+### Rules that apply across screens
+- Start with blank details and empty lists. Remove example names, dates, guest lists, targets, payments, calendar events, venues, and sample reminders from a fresh workspace. Preserve actual existing records. Demo fixtures belong only in tests, and legacy imports need an explicit preview and reconciliation.
+- Store wedding dates as calendar dates and event times as optional local times. Build the countdown from calendar days so daylight-saving transitions cannot change it by a day. Use the wedding’s date on setup, dashboard, invite, and coordinator screens.
+- Supported currencies are **SGD, PHP, USD, EUR, GBP, AUD, CAD, and JPY**. Use SGD when reading a legitimate legacy profile with no currency. For new setup, require an explicit choice. Store PostgreSQL decimal amounts, display the selected ISO code, and preserve the numeric amount, including existing fractions, when the label changes. The production owner confirms a currency change when financial records exist and can audit the prior code. Track every quote, extra, and payment as a separate fact. Supplier total equals quote plus extras. Supplier balance equals supplier total minus payments. The main budget’s remaining-to-plan figure is the target minus planned supplier costs.
+- Ceremony is **chairs and the couple area**. Reception has separate chair and table objects. Both plans have independent positions and assignments. One guest may occupy different chairs in both plans, with only one active assignment for that guest per plan. One active guest can occupy each chair. Removing a reception table preserves chairs and assignments. Removing a chair affects only that chair’s plan. Use persistent chair IDs independent of numbering or visual order.
+- Keep the on-the-day output usable at the venue. Produce a UTF-8 CSV with headers **Section**, **Item**, **Time or status**, and **Details**. Export wedding date and couple names, coordinator contacts and notes, run sheet, both seat plans, timeline reminders, and remaining supplier amounts. Quote cells correctly and protect spreadsheet-formula prefixes in user-supplied cell text. Generate the visual seating plan and CSV from the same assignments.
+- Treat display and layout access as separate from authorization. Check ownership and membership in the database. Guest links should use opaque, revocable tokens limited to one invitation, with private planner data kept behind account authorization. The existing browser RSVP preview uses query parameters for demonstration. Production guest links use the signed-in planner to create a scoped token and save the guest response to the wedding.
 
-You can use the [editor on GitHub](https://github.com/pamelajoyyce-ul/angular-pwa/edit/master/README.md) to maintain and preview the content for your website in Markdown files.
-
-Whenever you commit to this repository, GitHub Pages will run [Jekyll](https://jekyllrb.com/) to rebuild the pages in your site, from the content in your Markdown files.
-
-### Markdown
-
-Markdown is a lightweight and easy-to-use syntax for styling your writing. It includes conventions for
-
-```markdown
-Syntax highlighted code block
-
-# Header 1
-## Header 2
-### Header 3
-
-- Bulleted
-- List
-
-1. Numbered
-2. List
-
-**Bold** and _Italic_ and `Code` text
-
-[Link](url) and ![Image](src)
+## Entry flow and permissions
+```text
+Week 1 local preview home
+  Missing complete saved profile → blank Wedding Details → save → Dashboard
+  Complete saved profile → Dashboard → Wedding Details for edits
+Authenticated home from Week 2
+  Signed out → Email sign-in → Verify one-time code → Recheck cloud workspace
+  Signed in with pending partner invitation → Wedding Details → Choose Join wedding
+  Signed in with no active workspace → Wedding Details → Save and open Dashboard
+  Signed in with active workspace → Dashboard → Wedding Details for edits
+  Signed in with archived workspace → Trash screen → Owner may restore if eligible
 ```
-
-For more details see [GitHub Flavored Markdown](https://guides.github.com/features/mastering-markdown/).
-
-### Jekyll Themes
-
-Your Pages site will use the layout and styles from the Jekyll theme you have selected in your [repository settings](https://github.com/pamelajoyyce-ul/angular-pwa/settings). The name of this theme is saved in the Jekyll `_config.yml` configuration file.
-
-### Support or Contact
-
-Having trouble with Pages? Check out our [documentation](https://help.github.com/categories/github-pages-basics/) or [contact support](https://github.com/contact) and we’ll help you sort it out.
-
-
-
-
-
-https://github.com/user-attachments/assets/86b151ab-74d2-4dfc-bf7e-bb46023ce3d2
-
-
-
-
+From Week 2, require sign-in on shared deployments and load the authenticated account’s latest workspace from Supabase on page entry or reload. After the initial workspace check, take each partner directly to the appropriate destination in the flow above. Keep the cloud snapshot in memory and keep browser-local planner state isolated from authenticated accounts. Expose shared planner routes as their database support is delivered. If an edit uses a stale revision, prompt the editor to reload and preserve the newer database revision.
+### Week 2 Supabase schema and RPC contract
+Create a versioned SQL migration under `supabase/migrations/` that defines the following tables. The [original migration](supabase/migrations/20270111000100_wedding_workspaces.sql) is an optional SQL reference.
+| Table | Required fields and constraints |
+| --- | --- |
+| `public.weddings` | UUID `id`, `first_name` and `second_name` with 1–50 trimmed characters, `wedding_date` as `date`, supported three-letter `currency`, `budget_target numeric(12,2)` from 0 to 100,000,000, integer `version`, `created_at`, `updated_at`, `deleted_at`, and `deleted_by`. |
+| `public.wedding_members` | `user_id` references `auth.users` and is the primary key, `wedding_id` references weddings, and `role` is `owner` or `partner` with at most one of each per wedding. Each account can belong to one workspace in the initial release. |
+| `public.wedding_invitations` | One pending invitation per wedding, normalized email, UUID invitation ID, and expiration after seven days. Replacing an invitation issues a fresh ID. Recovery from a local backup can reissue pending invitations. |
+Enable row-level security on all three tables. Authenticated users are allowed to read their own member row and the wedding they belong to. Invitations are exposed only through the intended function response after verified email matching. Use authenticated, narrowly scoped RPCs for mutations. Revoke direct client writes, including hard deletes. Scope elevated SQL functions to a fixed empty search path and qualify referenced objects. Validate membership in the database even if a UI control is hidden. Guard version updates and concurrent owner/workspace creation at the database.
+Implement the following RPCs and call them using the official Supabase client.
+| RPC | Expected arguments and behavior |
+| --- | --- |
+| `get_wedding_workspace` | No arguments. Read the authenticated account’s workspace or an invitation visible to its confirmed email. |
+| `save_wedding_workspace` | `p_first_name`, `p_second_name`, `p_wedding_date`, `p_currency`, `p_budget_target`, `p_expected_version`. Use null version for first creation and the current positive version for edits. Both active members can save. SQLSTATE `40001` signals a stale version. |
+| `invite_wedding_partner` | `p_email`. Active owner only. Connects an exact email to a pending invitation. The partner signs in separately and accepts. |
+| `accept_wedding_invitation` | `p_invitation_id`. Invitee must be signed in with their verified matching email and explicitly choose to join. |
+| `trash_wedding_workspace` | `p_expected_version`. Owner only. Mark the workspace archived and audit who archived it. Membership and details stay available for recovery. |
+| `restore_wedding_workspace` | `p_expected_version`. Owner only, within 30 days of archive. Restore the same workspace and membership without replacing other weddings. |
+Every successful RPC returns a workspace object with `role`, `wedding`, `pending_partner_email`, `partner_invitation`, `can_invite_partner`, and `can_restore`. `role` can be `owner`, `partner`, or null. A wedding object has `id`, `first_name`, `second_name`, `wedding_date`, `currency`, `budget_target`, `version`, and `deleted_at`. An incoming invitation shown to an eligible invitee has `id`, `first_name`, and `second_name`. Keep workspace-specific invite fields private. An expired Trash row remains archived for an operator-reviewed recovery path. Week 2 covers the owner’s workspace recovery. Add feature-specific restore rules in later migrations.
+### Configuration and staging activation
+- Create `.env.example` with empty `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` entries, then put the matching environment values in `.env.local`. For hosted staging use the project’s HTTPS URL and browser publishable key. Expose just the URL and publishable key to the browser. Keep administrator credentials and the database password in approved credential tools. Run Auth and migration tests against a local Supabase stack with synthetic accounts first.
+- Use Supabase Email Auth with verified email and six-digit one-time codes. In the official SDK use `signInWithOtp` and `verifyOtp` with `type: 'email'`. Use `{{ .Token }}` in both **Confirm sign up** and **Magic link or OTP**. Give the auth form distinct email and code steps, resend, change email, inline errors, and sign-out. Use approved custom SMTP for non-team addresses. Require email verification followed by explicit acceptance to claim a partner invitation.
+- After obtaining authorized staging access, link the staging project in an authenticated Supabase CLI session, inspect `npx supabase db push --dry-run`, and apply the versioned migration. Deploy the app to an approved shared HTTPS staging URL and verify real email delivery and the couple flow on two devices. Record hosted checks as pending if access or email delivery is unavailable. [Reference setup guide](docs/week-2-supabase.md) · [Sample email template](supabase/templates/sign-in-code.html) · [Supabase email OTP guide](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Migration guide](https://supabase.com/docs/guides/deployment/database-migrations)
+## Shared feature data and optional legacy import
+Build the shared PostgreSQL tables in the corresponding feature milestones. Fresh workspaces start empty. If a couple is moving from the original prototype, use the following mapping in Week 6. The prototype stores data under nine `localStorage` keys. A complete browser export comes from its original browser profile and preview origin. Inspect it read-only before writing anything to the new database.
+| Legacy key | Saved contents | Production mapping |
+| --- | --- | --- |
+| `everafter-couple-v1` | `first`, `second`, `date`, `budget`, `currency`. | `weddings`. The budget store’s explicit `limit` takes priority when present, including zero. |
+| `everafter-budget-v1` | `limit`, supplier `items` summaries. Older copies can contain the only budget facts. | Keep the target in `weddings`. Recalculate summaries from source vendors and payments. Recover older budget-only facts exactly once, mark unknown dates and amounts for review where applicable. |
+| `everafter-vendors-v1` | Vendor identity, category, quote, inclusions, status, notes, and nested `extraExpenses`. | `vendors` and `vendor_expenses`. Preserve meaningful existing IDs. |
+| `everafter-payment-logs-v1` | Vendor ID, amount, date if supplied, and remarks. | `payments` with a same-wedding vendor foreign key and exact decimal amount. |
+| `everafter-calendar-v1` | ID, title, type, date, local time, location, notes. | `calendar_events` with a calendar date and optional time. |
+| `everafter-checklist-v1` | ID, title, category, due date, completion, and remarks. | `tasks`. Preview any old automatically seeded checklist rows alongside user changes. |
+| `everafter-guests-v1` | Guests, groups, roles, remarks, invite and RSVP statuses, allowance, and overnight flag. | `guests`, scoped RSVP tokens, and structured guest responses. Issue live production links for approved guests. |
+| `everafter-rooms-v1` | Rooms and nested assignments with guest ID, party size, and notes. | `rooms` and `room_assignments`, with a capacity constraint enforced transactionally. |
+| `everafter-coordinator-v1` | `run`, `details`, `tables`, nested seat records, per-plan position maps, `ceremonyFocal`, and `receptionFurniture` when present. | `coordinator_details`, `run_sheet_items`, `seating_plans`, `seating_objects`, and `seat_assignments`. Migrate the shared document once. Older entries without a plan default to reception. Normalize grouped seats and fill missing chair numbers consistently for screen and export. |
+Every shared feature row belongs to a `wedding_id`. Use same-wedding foreign keys for linked records, per-plan unique active seat assignments, and explicit soft-deletion fields where the feature is recoverable. Keep all money as exact decimals. Generate totals from stored facts and use stable identifiers. PostgreSQL must reject cross-wedding links and overbooking even when two devices save at the same time.
+Implement a read-only preflight that accepts one JSON object keyed by the original storage keys, with values as parsed JSON or stored JSON strings. Report counts and flag missing keys, empty arrays, malformed data, demo rows, and unmatched guest or vendor references. Make the staged import transactional and idempotent with a wedding-scoped legacy ID map. Review affected relationships and reconcile budgets, payments, counts, both layouts, dates, and room assignments before applying the import. Store real exports outside source control. Rehearse using synthetic legacy data, then run an actual import only if the couple provides an export for migration. [Reference preflight script](scripts/inspect-legacy.cjs)
+## Backup and recovery design
+| Risk | Recovery design |
+| --- | --- |
+| Routine accidental delete | Build a 30-day workspace Trash in Week 2 that restores Wedding Details and preserves membership. Add Undo and Trash to the other recoverable features in Week 6. Restore dependent rows in one transaction or present conflicts such as a seat or room already being occupied. |
+| Bad update or permanent deletion | Configure seven days of paid Supabase point-in-time recovery for the authorized production project. Restore just before the incident into an isolated project. Compare versions and times, review the affected rows and dependencies, then selectively merge approved data so later unrelated edits survive. |
+| Whole project or managed backup loss | Use approved separate protected storage for nightly backups and enforce a 90-day retention policy. The original plan named separately administered AWS S3 with Object Lock. Approve the contents and destination before automation. Full-project recovery needs any required Auth identities, schema, roles, and configuration. Back up actual files separately if attachments are added. |
+In Week 2, implement an encrypted local backup for `public.weddings` and `public.wedding_members` using Bash, PostgreSQL client tools compatible with the database server, and age. Configure libpq `PGSERVICE`, optional `PGSERVICEFILE` and `PGPASSFILE`, an absolute `WEDDING_BACKUP_DIR` outside the repository on an authorized volume, and a public age `WEDDING_BACKUP_RECIPIENT`. Stream the allowlisted tables as a custom PostgreSQL data archive, encrypt it before writing to disk, and finalize the file only after the pipeline succeeds. Restore into an isolated database and confirm the synthetic wedding, member roles, and exact decimal budget. Use matching Auth user IDs or a reviewed ID mapping when recovering into another project. Provide separate recovery paths for Auth records and pending invitations. Extend the application-data backup coverage as shared feature tables are added. [Reference local backup script](scripts/backup-supabase-local.sh)
+Configure authorized hosted PITR, nightly backups, protected retention, and alert delivery before the pilot. Restrict access to the contents and storage destination. Alert on a failed job or when the newest verified backup is older than about 26 hours. Assign a primary and alternate operator. Initial targets are up to 15 minutes of data at risk with managed recovery, up to 24 hours with the nightly fallback, and up to four hours to restore service during supported hours. Measure these in drills. [Reference recovery runbook](docs/week-2-recovery.md) · [Supabase backup coverage](https://supabase.com/docs/guides/platform/backups)
+## Eight-week implementation timeline
+Count Week 1 from the start of the new build. The example dates run from January 4 to February 26, 2027 and assume two engineers, one focused on the interface and seating and one on data and recovery, plus part-time UX and QA and a pilot couple. Move the dates to the actual kickoff. Adjust the schedule if staffing, hosted services, backup approval, or pilot access changes.
+| Week and example dates | Build from scratch | Exit checks |
+| --- | --- | --- |
+| 1 · Jan 4–8 | Scaffold the new Next.js project. Build the visual system, responsive shell, blank Wedding Details, and empty dashboard. Add local preview persistence and first-run browser tests. | Fresh checkout runs using the lockfile. Desktop and mobile checks show blank onboarding, save-and-return routing, visible keyboard focus, and empty dashboard metrics. Production build succeeds. |
+| 2 · Jan 11–15 | Create the first Supabase migration, owner and partner sign-ins, invitation acceptance, versioned shared Wedding Details, workspace Trash, and the encrypted local backup. Configure authorized staging and begin managed backup setup. | Local authorization and cloud UI tests pass, a synthetic archive restores, and authorized staging verifies real code delivery and details sync on two devices. Track any hosted access blocker separately. |
+| 3 · Jan 18–22 | Build the calendar, checklist, vendors, budget, and payment history in shared storage. Connect their dashboard summaries. | Both accounts see saved updates. Dashboard, payment history, and supplier balances agree on exact amounts and counts. |
+| 4 · Jan 25–29 | Build guests, invitation and attendance states, guest RSVP submission, rooms, and transactional capacity checks. | Scoped invitation links save idempotently. Tests cover companion limits, membership isolation, and simultaneous room assignments. |
+| 5 · Feb 1–5 | Build both seating editors and the coordinator run sheet, including responsive controls, reminders, balances, and CSV export. | Seat positions and assignments survive reload. Keyboard and touch work. The CSV includes both plans and reconciles with saved records. |
+| 6 · Feb 8–12 | Add feature-wide Undo and Trash. Build legacy import preflight and test transactional import and reconciliation with fixtures. | Restores handle dependent records and conflicts. Repeated imports leave counts and totals consistent. |
+| 7 · Feb 15–19 | Run the two-device pilot and rehearse a selective restore, a backup alert, and a full recovery in an isolated environment. | Record actual backup freshness and recovery time. Confirm member access and compare recovered data to the pilot fixture. |
+| 8 · Feb 22–26 | Fix pilot defects, approve reconciliation, assign recovery owners, and launch privately. | Complete hosted end-to-end and recovery checks. Confirm who owns daily backup monitoring and restores before launch. |
+## Acceptance tests for a reconstruction
+1. **First visit and return.** In the Week 1 local preview, a fresh browser shows blank Wedding Details. Completing required fields including an explicitly selected currency saves names, date, and budget, then opens the dashboard. A return goes directly to the dashboard. A valid zero budget works. Existing real data remains available after edits. Repeat these checks with a new authenticated account when Supabase is connected.
+2. **Identity and sharing.** Use two independent accounts in isolated browser profiles or devices. The owner creates a workspace and invites the partner. The partner confirms their email and explicitly joins. The partner edits wedding details and the owner reads the newer revision when reopening. A stale editor is prompted to reload. Sign-out gates access and a third account cannot see the couple’s workspace. Anonymous or unrelated writes fail in the database.
+3. **Financial consistency.** Quotes, extras, payment history, balances, and the CSV agree. Changing a code from a two-decimal currency to JPY preserves existing numeric fractions. Repeated import does not double-count derived legacy totals. Block removing or unbooking a vendor with unresolved payment references.
+4. **Planner workflows.** Add and manage tasks, timeline events, guests, and rooms on desktop and mobile. New workspaces have no sample records. RSVP submissions respect invitation, attendance, and companion boundaries. Selections across independent screens reflect current saved data. Concurrent assignments cannot overfill a room or occupy a seat twice.
+5. **Seating and export.** Assign the same guest to distinct chairs in the two plans. Validate keyboard and touch movement, short and long labels, full names and focus, table removal, and persistence after reload. Test a narrow viewport and a realistically large layout. Export the coordinator file and verify both plans and the account’s own data.
+6. **Recovery and release.** Test ordinary Trash. Rehearse selective recovery of a deleted ceremony chair and its links while preserving a later reception edit. Handle an occupied seat conflict, missing-backup alert, and a complete sandbox restore with sign-in, role isolation, exact budget values, and both charts. Verify two named operators can execute the runbook and approve reconciliation before private launch.
+Create test suites in the new project against its routes and database. Use isolated browser contexts and synthetic accounts. Include an authenticated local integration test and a staging smoke test, because local checks alone cannot verify hosted email delivery or managed backups. The optional [prototype browser tests](tests/prototype.test.cjs), [cloud browser tests](tests/cloud-preview.test.cjs), [database tests](supabase/tests/wedding-workspace.sql), and [legacy preflight tests](tests/legacy-preflight.test.cjs) illustrate test cases.
+## Optional reference repository
+The original static HTML, CSS, and JavaScript preview and its partial Supabase integration provide visual and behavioral examples. If you have the original checkout, Node.js 24, `npm ci`, and `npm run preview` serve it on `http://127.0.0.1:8000/`. Those commands are specific to the reference checkout. The new Next.js project uses the Week 1 setup above.
+| Path | Reference |
+| --- | --- |
+| `prototype/index.html` and `prototype/dashboard.js` | Entry routing, navigation, metrics, stacked and desktop dashboard layouts. |
+| `prototype/signup.html`, `signup.js`, `auth.html`, `auth.js`, `cloud.js`, `couple.js`, and `currency.js` | Setup form, OTP flow, workspace state, scope checks, profile rendering, and formatting. |
+| `prototype/timeline.html`, `checklist.html`, `guests.html`, `guest-stays.js`, and `invitation.html` | Planning calendar, tasks, guest list, stays, and RSVP preview. |
+| `prototype/rooms.html`, `rooms.js`, `vendors.html`, `vendors.js`, `vendor-expenses.js`, `budget.html`, and `budget-suppliers.js` | Rooms, vendor comparisons, expenses, and payments. |
+| `prototype/seating.html`, `seating.js`, `ceremony-layout.js`, `reception-furniture.js`, `chair-labels.js`, `coordinator.js`, and `coordinator-export.js` | Plan editor, object appearances and behavior, independent plans, run sheet, and CSV. |
+| `scripts/serve-prototype.cjs` and `scripts/inspect-legacy.cjs` | Local HTTP serving, cloud public configuration, and legacy export preflight. |
+| `supabase/` | Versioned migration, tests, local Auth configuration, and email template. |
+| `scripts/backup-supabase-local.sh` | Encrypted, allowlisted local application-data backup. |
+| [Word implementation plan](Wedding%20Planner%20Implementation%20Plan.docx), [Week 1 review](docs/week-1-review.md), [Week 2 setup](docs/week-2-supabase.md), and [recovery runbook](docs/week-2-recovery.md) | Planning and operations references. |
+The original [Pragmatic UX Builder design conversation](https://chatgpt.com/c/6b1a0729-3dd8-8349-84ce-4de7210ece7e) offers additional visual context if you have access. Give a new agent this guide, with the original materials as optional references, and have it begin with Week 1 in an empty folder.
 
 
